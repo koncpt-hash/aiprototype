@@ -12,6 +12,46 @@ const client = new Anthropic({
   dangerouslyAllowBrowser: true,
 })
 
+const AI_SUGGESTIONS = [
+  'Wyjaśnij moje faktury',
+  'Kiedy mija termin płatności?',
+  'Jak mogę zmniejszyć koszty?',
+]
+
+function SparkIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 16 16"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M8 0L9.5 6.5L16 8L9.5 9.5L8 16L6.5 9.5L0 8L6.5 6.5L8 0Z"
+        fill="currentColor"
+      />
+    </svg>
+  )
+}
+
+function AISugestie({ onSelect }: { onSelect: (text: string) => void }) {
+  return (
+    <div className="ai-sugestie">
+      <div className="ai-sugestie-header">
+        <SparkIcon className="ai-spark" />
+        <span className="ai-sugestie-label">AI Sugestie</span>
+      </div>
+      <div className="ai-sugestie-chips">
+        {AI_SUGGESTIONS.map((text, i) => (
+          <button key={i} className="ai-chip" onClick={() => onSelect(text)}>
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function App() {
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
@@ -22,10 +62,11 @@ function App() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, loading])
 
-  const sendMessage = async () => {
-    if (!input.trim() || loading) return
+  const sendMessage = async (text?: string) => {
+    const content = (text ?? input).trim()
+    if (!content || loading) return
 
-    const userMessage: Message = { role: 'user', content: input.trim() }
+    const userMessage: Message = { role: 'user', content }
     const updatedMessages = [...messages, userMessage]
     setMessages(updatedMessages)
     setInput('')
@@ -62,23 +103,44 @@ function App() {
   return (
     <div className="app">
       <header className="header">
-        <h1>AI Prototype</h1>
+        <div className="header-brand">
+          <SparkIcon className="header-spark" />
+          <h1>AI Prototype</h1>
+        </div>
         <p>Powered by Claude Opus 4.6</p>
       </header>
 
       <div className="chat-window">
+        <AISugestie onSelect={(text) => sendMessage(text)} />
+
         {messages.length === 0 && (
-          <div className="empty-state">Napisz wiadomość, aby rozpocząć rozmowę...</div>
+          <div className="empty-state">Napisz wiadomość lub wybierz sugestię powyżej...</div>
         )}
+
         {messages.map((msg, i) => (
           <div key={i} className={`message ${msg.role}`}>
-            <span className="role-label">{msg.role === 'user' ? 'Ty' : 'Claude'}</span>
+            <span className="role-label">
+              {msg.role === 'user' ? (
+                'Ty'
+              ) : (
+                <span className="claude-label">
+                  <SparkIcon className="claude-spark" />
+                  Claude
+                </span>
+              )}
+            </span>
             <p>{msg.content}</p>
           </div>
         ))}
+
         {loading && (
           <div className="message assistant">
-            <span className="role-label">Claude</span>
+            <span className="role-label">
+              <span className="claude-label">
+                <SparkIcon className="claude-spark" />
+                Claude
+              </span>
+            </span>
             <p className="typing">...</p>
           </div>
         )}
@@ -94,7 +156,7 @@ function App() {
           rows={3}
           disabled={loading}
         />
-        <button onClick={sendMessage} disabled={loading || !input.trim()}>
+        <button onClick={() => sendMessage()} disabled={loading || !input.trim()}>
           {loading ? '...' : 'Wyślij'}
         </button>
       </div>
